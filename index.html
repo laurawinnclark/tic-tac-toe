@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Picnic tic tac toe</title>
+<meta name="claude:search" content="A playable tic tac toe game, also called noughts and crosses. Play against the computer at three levels or with a second person on the same screen. X is a pair of crossed breadsticks and O is a pink donut, on a wooden board over a red gingham picnic cloth. It keeps score and has undo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff6f0,#3a0f16);--check:light-dark(#dc354555,#e0485a55);--ink:#3b1a12;--card:#fffaf2;--red:#b81f33;--wood:#e2a763;--edge:#a9682f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;background:repeating-linear-gradient(0deg,var(--check) 0 36px,transparent 36px 72px),repeating-linear-gradient(90deg,var(--check) 0 36px,transparent 36px 72px),var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:4px solid #1767b8;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{max-width:900px;margin:auto;padding:24px 16px;display:grid;gap:24px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center;min-height:100vh;align-content:center}
+#board{position:relative;aspect-ratio:1;padding:5%;border-radius:36px;background:repeating-linear-gradient(92deg,#0000 0 34px,#a9682f33 34px 37px),linear-gradient(140deg,#efbd7d,var(--wood));box-shadow:0 10px 0 var(--edge),0 22px 0 #0003;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:3%}
+#board button{border:0;border-radius:20px;padding:9%;background:var(--card);box-shadow:inset 0 6px 0 #a9682f40;display:grid}
+#board button:hover:not([aria-disabled=true]){background:#ffe7bd}
+#board button[aria-disabled=true]{cursor:default}
+#board .win{background:#ffd24a}
+#board svg{width:100%;height:100%;animation:pop .2s ease-out}
+@keyframes pop{from{transform:scale(.5)}}
+@media(max-width:620px){main{grid-template-columns:minmax(0,1fr);max-width:440px;align-content:start;gap:30px}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="stick"><rect x="41" y="1" width="18" height="98" rx="9" fill="#a75a1c"/><rect x="41" y="1" width="13" height="96" rx="6.5" fill="#d98b3a"/><path d="M44 20l9-5M44 40l9-5M44 60l9-5M44 80l9-5" stroke="#ffdf9e" stroke-width="4" stroke-linecap="round"/></g>
+<symbol id="X" viewBox="0 0 100 100"><use href="#stick" transform="rotate(45 50 50)"/><use href="#stick" transform="rotate(-45 50 50)"/></symbol>
+<symbol id="O" viewBox="0 0 100 100"><circle cx="50" cy="52" r="32" fill="none" stroke="#b56a2a" stroke-width="28"/><circle cx="50" cy="49" r="32" fill="none" stroke="#f0639a" stroke-width="22"/><path d="M27 29a32 32 0 0 1 20-11" fill="none" stroke="#ffb3d0" stroke-width="5" stroke-linecap="round"/><path d="M66 21l6 4M83 45l-2 7M70 74l6-4M44 82l7 1M20 63l4 6M17 42l6-2" stroke="#fff3c4" stroke-width="5" stroke-linecap="round"/></symbol>
+</defs></svg>
+<main>
+<div id="board" role="group" aria-label="Tic tac toe board"></div>
+<style>
+aside{background:var(--card);border-radius:28px;padding:24px;box-shadow:0 8px 0 #0003}
+h1{font:400 34px/1.05 Chango,Nunito,sans-serif;color:var(--red);margin:0 0 10px}
+#status{font-size:20px;font-weight:800;margin:0 0 16px;min-height:1.5em}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 18px;text-align:center}
+dl div{display:flex;flex-direction:column-reverse}dt{font-size:14px}dd{margin:0;font:400 34px/1.2 Chango,Nunito,sans-serif}
+label{display:block;font-weight:800;margin-bottom:4px}
+select{width:100%;min-height:46px;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--edge);border-radius:12px;padding:0 10px;color-scheme:light}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.row button{flex:1 1 auto;min-height:46px;padding:0 16px;border-radius:12px;border:2px solid var(--red);background:none;color:var(--red);font-weight:800}
+.row #new{background:var(--red);color:#fff}
+.row button:disabled{opacity:.45;cursor:default}
+</style>
+<aside>
+<h1>Picnic tic tac toe</h1>
+<p id="status" role="status"></p>
+<dl><div><dt id="nx">You</dt><dd id="sx">0</dd></div><div><dt>Draws</dt><dd id="sd">0</dd></div><div><dt id="no">Computer</dt><dd id="so">0</dd></div></dl>
+<label for="mode">Who are you playing?</label>
+<select id="mode"><option value="easy">Computer, easy</option><option value="medium">Computer, medium</option><option value="hard">Computer, unbeatable</option><option value="two">A friend, same screen</option></select>
+<div class="row"><button id="new">New game</button><button id="undo">Undo</button><button id="reset">Reset score</button></div>
+</aside>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const other=p=>p==='X'?'O':'X';
+const fresh=()=>({moves:[],first:'X',mode:'medium',score:{X:0,O:0,D:0}});
+let s=fresh(),timer=0;
+const turn=()=>s.moves.length%2?other(s.first):s.first;
+const cells=()=>{const b=Array(9).fill('');s.moves.forEach((m,i)=>b[m]=i%2?other(s.first):s.first);return b};
+const winLine=b=>lines.find(([x,y,z])=>b[x]&&b[x]===b[y]&&b[x]===b[z]);
+const empty=b=>b.flatMap((v,i)=>v?[]:[i]);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+// Score a position for O: quicker wins and slower losses are better.
+function value(b,p,depth){
+  if(winLine(b))return p==='X'?10-depth:depth-10;
+  const free=empty(b);if(!free.length)return 0;
+  const v=free.map(i=>{b[i]=p;const r=value(b,other(p),depth+1);b[i]='';return r});
+  return p==='O'?Math.max(...v):Math.min(...v);
+}
+function choose(b,mode){
+  const free=empty(b);
+  if(mode==='easy')return pick(free);
+  if(mode==='medium'){
+    for(const p of 'OX'){const hit=free.find(i=>{const c=[...b];c[i]=p;return winLine(c)});if(hit!==undefined)return hit}
+    return pick(free);
+  }
+  if(free.length===9)return pick([0,2,4,6,8]);
+  const v=free.map(i=>{const c=[...b];c[i]='O';return value(c,'X',1)}),best=Math.max(...v);
+  return pick(free.filter((_,i)=>v[i]===best));
+}
+$('board').innerHTML=Array.from({length:9},(_,i)=>`<button id="c${i}"></button>`).join('');
+const squares=[...$('board').children];
+function draw(){
+  const b=cells(),w=winLine(b),over=w||s.moves.length===9,two=s.mode==='two',mine=two||turn()==='X';
+  squares.forEach((q,i)=>{
+    if((q.dataset.v||'')!==b[i]){q.dataset.v=b[i];q.innerHTML=b[i]?`<svg aria-hidden="true"><use href="#${b[i]}"/></svg>`:''}
+    q.setAttribute('aria-label',`Row ${Math.floor(i/3)+1}, column ${i%3+1}: ${b[i]||'empty'}`);
+    q.setAttribute('aria-disabled',!!(b[i]||over||!mine));
+    q.classList.toggle('win',!!w&&w.includes(i));
+  });
+  $('status').textContent=w?(two?`${b[w[0]]} wins!`:b[w[0]]==='X'?'You win!':'Computer wins'):over?"It's a draw":two?`${turn()}'s turn`:mine?'Your turn, you are X':'Computer is thinking';
+  $('nx').textContent=two?'X':'You';$('no').textContent=two?'O':'Computer';
+  $('sx').textContent=s.score.X;$('so').textContent=s.score.O;$('sd').textContent=s.score.D;
+  $('mode').value=s.mode;
+  $('undo').disabled=!!over||!mine||s.moves.length<(two?1:2);
+}
+function next(){
+  clearTimeout(timer);draw();
+  const b=cells();
+  if(s.mode!=='two'&&turn()==='O'&&!winLine(b)&&s.moves.length<9)timer=setTimeout(()=>play(choose(cells(),s.mode)),500);
+}
+function play(i){
+  s.moves.push(i);
+  const b=cells(),w=winLine(b);
+  if(w)s.score[b[w[0]]]++;else if(s.moves.length===9)s.score.D++;
+  next();
+}
+squares.forEach((q,i)=>q.addEventListener('click',()=>{if(q.getAttribute('aria-disabled')!=='true')play(i)}));
+$('new').addEventListener('click',()=>{if(s.moves.length)s.first=other(s.first);s.moves=[];next()});
+$('undo').addEventListener('click',()=>{s.moves.splice(s.mode==='two'?-1:-2);next()});
+$('reset').addEventListener('click',()=>{s.score={X:0,O:0,D:0};draw()});
+$('mode').addEventListener('change',e=>{s={...fresh(),mode:e.target.value};next()});
+const start=d=>{if(d&&d.moves)s=d;next()};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>s);
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script>
+</body></html>
